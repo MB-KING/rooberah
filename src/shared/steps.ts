@@ -36,3 +36,48 @@ export const stepTypeLabels: Record<XPTransactionType, string> = {
 export function formatSteps(amount: number) {
   return `${amount.toLocaleString("fa-IR")} امتیاز`;
 }
+
+/** Paths a member can actually take. Unused rule types stay out of this list. */
+export const memberEarnPaths: {
+  type: XPTransactionType;
+  label: string;
+  hint: string;
+}[] = [
+  {
+    type: XPTransactionType.ATTEND_EVENT,
+    label: "حضور در برنامه",
+    hint: "بعد از برنامه، ادمین حضورت را تأیید کند."
+  },
+  {
+    type: XPTransactionType.COMPLETE_PROFILE,
+    label: "تکمیل پروفایل",
+    hint: "فقط یک بار. پروفایلت را پر کن و ذخیره کن."
+  },
+  {
+    type: XPTransactionType.REFER_USER,
+    label: "دعوت دوست",
+    hint: "لینکت را بفرست. امتیاز وقتی می‌آید که دوستت با همان لینک برای یک برنامه ثبت‌نام کند."
+  },
+  {
+    type: XPTransactionType.EVENT_PHOTO,
+    label: "عکس برنامه",
+    hint: "در هر برنامه فقط دو عکس اول، آن هم بعد از تأیید ادمین، امتیاز دارد."
+  }
+];
+
+export function visibleEarnPaths(
+  rules: readonly { type: XPTransactionType; amount: number }[] = []
+) {
+  const amounts = new Map(rules.map((rule) => [rule.type, rule.amount]));
+  return memberEarnPaths.flatMap((path) => {
+    const amount = amounts.get(path.type) ?? defaultStepRules[path.type] ?? 0;
+    if (amount <= 0) return [];
+    return [
+      {
+        ...path,
+        amount,
+        label: path.label
+      }
+    ];
+  });
+}
