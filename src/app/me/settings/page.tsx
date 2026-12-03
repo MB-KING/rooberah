@@ -1,4 +1,6 @@
+import { Role } from "@prisma/client";
 import { ChevronDown, Eye, ShieldCheck } from "lucide-react";
+import { DeleteAccountSection } from "@/components/user/delete-account-section";
 import { UserAvatar } from "@/components/user/user-avatar";
 import type { ReactNode } from "react";
 import { PersianDateField } from "@/components/admin/persian-date-field";
@@ -16,6 +18,10 @@ import {
 } from "@/shared/social-links";
 import { shownProfilePhoto } from "@/shared/profile-photo";
 import { WORK_STATUS_OPTIONS } from "@/shared/work-status";
+import {
+  canDeleteOwnAccount,
+  LAST_SUPER_ADMIN_DELETE_MESSAGE
+} from "@/modules/auth/delete-account-policy";
 
 const fieldControlClass =
   "w-full rounded-xl border border-white/10 bg-ink px-3 text-start text-white outline-none focus:border-ember";
@@ -25,13 +31,29 @@ export const dynamic = "force-dynamic";
 
 export default async function ProfileSettingsPage() {
   const user = await requireCurrentUserPage();
-  const [profile, categories] = await Promise.all([
+  const isSuperAdmin = user.roles.some((role) => role.role === Role.SUPER_ADMIN);
+  const [profile, categories, otherSuperAdmins] = await Promise.all([
     prisma.userProfile.findUnique({ where: { userId: user.id } }),
     prisma.workCategory.findMany({
       where: { communityId: user.communityId, isActive: true },
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }]
-    })
+    }),
+    isSuperAdmin
+      ? prisma.user.count({
+          where: {
+            id: { not: user.id },
+            deletedAt: null,
+            roles: { some: { role: Role.SUPER_ADMIN } }
+          }
+        })
+      : Promise.resolve(0)
   ]);
+  const deleteBlocked = canDeleteOwnAccount({
+    isSuperAdmin,
+    otherActiveSuperAdmins: otherSuperAdmins
+  })
+    ? null
+    : LAST_SUPER_ADMIN_DELETE_MESSAGE;
 
   const social = readSocialLinks(profile?.socialLinks);
 
@@ -282,6 +304,7 @@ export default async function ProfileSettingsPage() {
           </button>
         </form>
       </UserCard>
+      <DeleteAccountSection blockedReason={deleteBlocked} />
     </UserPageShell>
   );
 }

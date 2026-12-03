@@ -289,10 +289,9 @@ async function findEventAdmin(telegramId: number) {
 async function ensureMember(replyTo: FromUser) {
   const telegramId = BigInt(replyTo.id);
   const existing = await prisma.user.findUnique({ where: { telegramId } });
-  if (existing?.deletedAt) {
-    return { ok: false as const, error: "این حساب بسته شده." };
+  if (existing && !existing.deletedAt) {
+    return { ok: true as const, user: existing, created: false as const };
   }
-  if (existing) return { ok: true as const, user: existing, created: false as const };
   const user = await new AuthRepository(prisma).upsertTelegramUser({
     id: replyTo.id,
     first_name: replyTo.first_name || replyTo.username || "همراه",

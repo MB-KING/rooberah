@@ -72,3 +72,16 @@ textarea,
 select {
   font: inherit;
 }
+
+dialog {
+  margin: auto;
+  color: inherit;
+}
+
+dialog:not([open]) {
+  display: none;
+}
+
+dialog[open] {
+  display: block;
+}

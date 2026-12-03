@@ -14,6 +14,7 @@ import {
   telegramOidcAppOrigin
 } from "@/modules/auth/telegram-oidc";
 import { fail, ok, parseJson } from "@/shared/api";
+import { AppError } from "@/shared/errors";
 
 const widgetSchema = z
   .object({
@@ -96,9 +97,14 @@ export async function GET(request: NextRequest) {
       maxAge: 0
     });
     return response;
-  } catch {
+  } catch (error) {
     const failureUrl = telegramOidcAbsoluteUrl("/open-in-telegram", origin);
-    failureUrl.searchParams.set("error", "UNAUTHORIZED");
+    failureUrl.searchParams.set(
+      "error",
+      error instanceof AppError && error.code === "ACCOUNT_CLOSED"
+        ? "ACCOUNT_CLOSED"
+        : "UNAUTHORIZED"
+    );
     if (next !== "/") {
       failureUrl.searchParams.set("next", next);
     }

@@ -1,6 +1,7 @@
 import { Prisma, PrismaClient, Role } from "@prisma/client";
 import { defaultCommunitySlug } from "@/lib/config";
 import { isStoredPhoto } from "@/modules/media/media.service";
+import { releasedTelegramId } from "@/modules/auth/released-telegram-id";
 import type { TelegramUser } from "@/modules/auth/telegram";
 import { APP_NAME, APP_SLOGAN } from "@/shared/brand";
 
@@ -15,6 +16,7 @@ export class AuthRepository {
     });
 
     const telegramId = BigInt(user.id);
+    await this.releaseDeletedHolder(telegramId);
     const existing = await this.db.user.findUnique({
       where: { telegramId },
       select: { telegramPhotoUrl: true }
@@ -56,5 +58,32 @@ export class AuthRepository {
       }
       throw error;
     }
+  }
+
+  private async releaseDeletedHolder(telegramId: bigint) {
+    const holder = await this.db.user.findUnique({
+      where: { telegramId },
+      select: { id: true, deletedAt: true }
+    });
+    if (!holder?.deletedAt) return;
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      try {
+        await this.db.user.update({
+          where: { id: holder.id },
+          data: { telegramId: releasedTelegramId() }
+        });
+        return;
+      } catch (error) {
+        if (
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === "P2002"
+        ) {
+          continue;
+        }
+        throw error;
+      }
+    }
+    throw new Error("Could not release deleted Telegram id");
   }
 }
