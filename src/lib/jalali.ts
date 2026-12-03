@@ -9,6 +9,15 @@ export function formatFaNumber(value: number) {
   return faNumber.format(value);
 }
 
+export function persianParts(iso: string) {
+  const value = new DateObject({
+    calendar: gregorian,
+    format: "YYYY-MM-DD",
+    date: iso.slice(0, 10)
+  }).convert(persian);
+  return { year: value.year, month: value.month.number, day: value.day };
+}
+
 export function gregorianIsoFromPersian(year: number, month: number, day: number) {
   const value = new DateObject({ calendar: persian, year, month, day }).convert(
     gregorian

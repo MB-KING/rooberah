@@ -1,25 +1,21 @@
 import { Prisma, TelegramResourceType } from "@prisma/client";
-import DateObject from "react-date-object";
-import gregorian from "react-date-object/calendars/gregorian";
-import persian from "react-date-object/calendars/persian";
+import { persianParts } from "@/lib/jalali";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 import { tehranDateInputValue } from "@/lib/tehran-time";
 import { sendTelegramMessage } from "@/lib/telegram-bot";
-import { birthdayGroupCopy } from "@/shared/notify-copy";
+import { formatBirthdayGroupHtml } from "@/lib/telegram-format";
 import { getDisplayName } from "@/shared/privacy";
 
-function jalaliParts(iso: string) {
-  const value = new DateObject({
-    calendar: gregorian,
-    format: "YYYY-MM-DD",
-    date: iso
-  }).convert(persian);
-  return { year: value.year, month: value.month.number, day: value.day };
+function calendarIso(date: Date) {
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(date.getUTCDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 export async function postTodayBirthdays() {
-  const today = jalaliParts(tehranDateInputValue(new Date()));
+  const today = persianParts(tehranDateInputValue(new Date()));
   const yearAgo = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000);
   const group = await prisma.telegramResource.findFirst({
     where: {
@@ -35,6 +31,7 @@ export async function postTodayBirthdays() {
     where: { deletedAt: null, profile: { is: { birthDate: { not: null } } } },
     select: {
       id: true,
+      telegramId: true,
       firstName: true,
       lastName: true,
       username: true,
@@ -51,9 +48,9 @@ export async function postTodayBirthdays() {
 
   let sent = 0;
   for (const user of users) {
-    const iso = user.profile?.birthDate?.toISOString().slice(0, 10);
+    const iso = user.profile?.birthDate ? calendarIso(user.profile.birthDate) : "";
     if (!iso) continue;
-    const parts = jalaliParts(iso);
+    const parts = persianParts(iso);
     if (parts.month !== today.month || parts.day !== today.day) continue;
 
     try {
@@ -72,7 +69,12 @@ export async function postTodayBirthdays() {
 
     const result = await sendTelegramMessage({
       chatId: group.telegramChatId,
-      text: birthdayGroupCopy(getDisplayName(user), user.attendance.length)
+      text: formatBirthdayGroupHtml({
+        name: getDisplayName(user),
+        telegramId: user.telegramId,
+        presentCount: user.attendance.length
+      }),
+      parseMode: "HTML"
     });
     if (!result.ok) {
       await prisma.birthdayGreeting.delete({

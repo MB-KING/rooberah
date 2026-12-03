@@ -5,6 +5,7 @@ import {
   applyTelegramSessionCookie,
   TELEGRAM_NEXT_COOKIE
 } from "@/modules/auth/telegram-cookie";
+import { AppError } from "@/shared/errors";
 import {
   TELEGRAM_OIDC_NONCE_COOKIE,
   TELEGRAM_OIDC_STATE_COOKIE,
@@ -27,10 +28,19 @@ function clearOidcCookies(response: NextResponse) {
   }
 }
 
-function failureRedirect(request: NextRequest, next: string) {
+function failureRedirect(
+  request: NextRequest,
+  next: string,
+  error: unknown = null
+) {
   const origin = telegramOidcAppOrigin(request);
   const failureUrl = telegramOidcAbsoluteUrl("/open-in-telegram", origin);
-  failureUrl.searchParams.set("error", "UNAUTHORIZED");
+  failureUrl.searchParams.set(
+    "error",
+    error instanceof AppError && error.code === "ACCOUNT_CLOSED"
+      ? "ACCOUNT_CLOSED"
+      : "UNAUTHORIZED"
+  );
   if (next !== "/") {
     failureUrl.searchParams.set("next", next);
   }
@@ -74,7 +84,7 @@ export async function GET(request: NextRequest) {
     );
     clearOidcCookies(response);
     return response;
-  } catch {
-    return failureRedirect(request, next);
+  } catch (error) {
+    return failureRedirect(request, next, error);
   }
 }

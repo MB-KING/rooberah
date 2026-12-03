@@ -24,7 +24,9 @@ import {
 } from "@/components/user/user-shell";
 import { formatFaNumber, formatJalaliPretty } from "@/lib/jalali";
 import { getProfileProgress } from "@/shared/profile-progress";
-import { formatSteps } from "@/shared/steps";
+import { formatSteps, visibleEarnPaths } from "@/shared/steps";
+import { InviteFriendsButton } from "@/components/user/invite-friends-button";
+import { publicAppUrl } from "@/shared/share";
 import { workStatusTone } from "@/shared/work-status";
 import { defaultCommunitySlug } from "@/lib/config";
 import { prisma } from "@/lib/prisma";
@@ -81,7 +83,7 @@ export default async function Home({
         }
       });
 
-  const [user, badges] = currentUser
+  const [user, badges, stepRules] = currentUser
     ? await Promise.all([
         prisma.user.findUnique({
           where: { id: currentUser.id },
@@ -109,9 +111,13 @@ export default async function Home({
             { threshold: "asc" },
             { createdAt: "asc" }
           ]
+        }),
+        prisma.stepRule.findMany({
+          where: { communityId: currentUser.communityId },
+          select: { type: true, amount: true }
         })
       ])
-    : [null, []] as const;
+    : [null, [], []] as const;
 
   const displayName = user
     ? [user.firstName, user.lastName].filter(Boolean).join(" ") ||
@@ -345,7 +351,25 @@ export default async function Home({
           </UserCard>
 
           <UserCard className="mt-4">
-            <h2 className="mb-3 flex items-center gap-2 font-black text-white">
+            <h2 className="font-black text-white">چطور امتیاز می‌گیری</h2>
+            <ul className="mt-3 grid gap-3">
+              {visibleEarnPaths(stepRules).map((path) => (
+                <li key={path.type} className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-white">{path.label}</p>
+                    <p className="mt-1 text-xs leading-5 text-slate-400">{path.hint}</p>
+                  </div>
+                  <span className="shrink-0 text-sm font-black text-emerald-300">
+                    +{formatFaNumber(path.amount)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <InviteFriendsButton
+              shareUrl={`${publicAppUrl()}/?ref=${user.id}`}
+              shareText={`من با ${APP_NAME} هم‌قدم می‌شوم. اگر تو هم می‌آیی از این لینک بیا.`}
+            />
+            <h2 className="mb-3 mt-6 flex items-center gap-2 border-t border-white/10 pt-5 font-black text-white">
               <History size={18} className="text-ember" />
               آخرین امتیازها
             </h2>

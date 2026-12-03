@@ -2,6 +2,7 @@ import { formatFaNumber } from "@/lib/jalali";
 import { APP_NAME } from "@/shared/brand";
 import { MEETING_TIME_LABEL, START_TIME_LABEL } from "@/shared/copy";
 import {
+  birthdayGroupCopy,
   helpMessageLines,
   quoteTitle,
   startMessageLines,
@@ -78,6 +79,28 @@ export function formatGroupSignupHtml(input: {
 
 export function formatNotificationHtml(title: string, body: string) {
   return `<b>${escapeHtml(title)}</b>\n\n${escapeHtml(body)}`;
+}
+
+export function formatBirthdayGroupHtml(input: {
+  name: string;
+  telegramId: bigint | number | string;
+  presentCount: number;
+}) {
+  const rtl = "\u200F";
+  const id = input.telegramId.toString();
+  const safeName = escapeHtml(input.name.trim());
+  const mention = /^\d+$/.test(id)
+    ? `<a href="tg://user?id=${id}">${safeName}</a>`
+    : safeName;
+  const [greeting, , ...details] = birthdayGroupCopy(
+    input.name,
+    input.presentCount
+  ).split("\n");
+  return [
+    `${rtl}${escapeHtml(greeting ?? "")}`,
+    `${rtl}\u2068${mention}\u2069 عزیز`,
+    ...details.map((line) => `${rtl}${escapeHtml(line)}`)
+  ].join("\n");
 }
 
 const faDateFormatter = new Intl.DateTimeFormat("fa-IR", {

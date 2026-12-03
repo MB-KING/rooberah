@@ -11,6 +11,7 @@ export type ErrorCode =
   | "NOT_ELIGIBLE_FOR_REWARD"
   | "REWARD_OUT_OF_STOCK"
   | "NOT_FOUND"
+  | "ACCOUNT_CLOSED"
   | "FEEDBACK_NOT_ALLOWED"
   | "PHOTO_LIMIT_REACHED"
   | "UNEXPECTED_ERROR";
@@ -38,6 +39,7 @@ export const errorMessagesFa: Record<ErrorCode, string> = {
   NOT_ELIGIBLE_FOR_REWARD: "هنوز شرایط دریافت این مزیت را نداری.",
   REWARD_OUT_OF_STOCK: "ظرفیت این مزیت تکمیل شده است.",
   NOT_FOUND: "مورد درخواستی پیدا نشد.",
+  ACCOUNT_CLOSED: "این حساب بسته شده. دوباره با تلگرام وارد شو تا ثبت‌نام تازه انجام شود.",
   FEEDBACK_NOT_ALLOWED:
     "فقط بعد از اتمام برنامه و حضور تأییدشده می‌توانی نظر یا عکس بفرستی.",
   PHOTO_LIMIT_REACHED: "برای این برنامه بیشتر از این تعداد عکس نمی‌توانی بفرستی.",

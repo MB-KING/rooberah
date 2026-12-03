@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 import {
   formatFaNumber,
   formatJalaliPretty,
-  gregorianIsoFromPersian
+  gregorianIsoFromPersian,
+  persianParts
 } from "@/lib/jalali";
 import { calendarDateUtc } from "@/lib/tehran-time";
 import { meetingTimeFromStart } from "@/shared/event-timing";
@@ -21,6 +22,15 @@ describe("jalali display", () => {
 
   it("stores 29 Tir 1380 as 20 July 2001", () => {
     expect(gregorianIsoFromPersian(1380, 4, 29)).toBe("2001-07-20");
+  });
+
+  it("keeps each birth date's month and day when converted one after another", () => {
+    const tir = persianParts("2001-07-20");
+    const farvardin = persianParts("2026-03-21");
+    const tirAgain = persianParts("2001-07-20");
+    expect(tir).toMatchObject({ month: 4, day: 29 });
+    expect(farvardin).toMatchObject({ month: 1, day: 1 });
+    expect(tirAgain).toMatchObject({ month: 4, day: 29 });
   });
 });
 

@@ -113,7 +113,11 @@ export class RegistrationService {
     return registration.registration;
   }
 
-  async cancel(userId: string, eventId: string) {
+  async cancel(
+    userId: string,
+    eventId: string,
+    options?: { notifySelf?: boolean }
+  ) {
     const result = await prisma.$transaction(async (tx) => {
       await lockEvent(tx, eventId);
 
@@ -154,12 +158,14 @@ export class RegistrationService {
       };
     });
 
-    await notifyUser({
-      userId,
-      type: "REGISTRATION_CANCELLED",
-      ...registrationCancelledCopy(result.eventTitle),
-      eventPath: `/events/${eventId}`
-    });
+    if (options?.notifySelf !== false) {
+      await notifyUser({
+        userId,
+        type: "REGISTRATION_CANCELLED",
+        ...registrationCancelledCopy(result.eventTitle),
+        eventPath: `/events/${eventId}`
+      });
+    }
 
     if (result.promotedUserId) {
       const promoted = await prisma.user.findUnique({

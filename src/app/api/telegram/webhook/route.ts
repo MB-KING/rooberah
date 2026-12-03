@@ -8,6 +8,7 @@ import {
   handleAddChoice,
   handleGroupAdminCommand,
   handleReplyAddCommand,
+  rememberForumTopic,
   trackMembershipUpdate
 } from "@/modules/telegram/group-commands";
 import {
@@ -33,10 +34,13 @@ type TelegramUpdate = {
       caption?: string;
       photo?: { file_id?: string }[];
       document?: { file_id?: string; mime_type?: string };
+      forum_topic_created?: { name?: string };
     };
     text?: string;
     message_thread_id?: number;
     is_topic_message?: boolean;
+    forum_topic_created?: { name?: string };
+    forum_topic_edited?: { name?: string };
   };
   my_chat_member?: {
     chat?: { id?: number; type?: string };
@@ -110,6 +114,30 @@ export async function POST(request: Request) {
     const chatType = message?.chat?.type;
     const text = message?.text?.trim() ?? "";
     const isPrivate = chatType === "private";
+    const learnedTopicName =
+      message?.forum_topic_edited?.name?.trim() ||
+      message?.forum_topic_created?.name?.trim() ||
+      message?.reply_to_message?.forum_topic_created?.name?.trim() ||
+      "";
+    const topicThreadId = message?.message_thread_id;
+    if (
+      chatId &&
+      topicThreadId &&
+      learnedTopicName &&
+      (message?.is_topic_message ||
+        message?.forum_topic_created ||
+        message?.forum_topic_edited)
+    ) {
+      await rememberForumTopic({
+        chatId,
+        threadId: topicThreadId,
+        title: learnedTopicName
+      }).catch((error: unknown) => {
+        logger.warn("forum_topic_name_failed", {
+          reason: error instanceof Error ? error.message : "unknown"
+        });
+      });
+    }
 
     if (message?.chat && text) {
       const person = (user: TelegramPerson | undefined) =>
@@ -171,6 +199,7 @@ export async function POST(request: Request) {
           username: message.chat.username
         },
         threadId: message.is_topic_message ? message.message_thread_id : undefined,
+        topicName: learnedTopicName || undefined,
         from: message.from?.id
           ? {
               id: message.from.id,
