@@ -1,5 +1,6 @@
 import { Save, Settings } from "lucide-react";
 import {
+  resetSeasonAction,
   updateCommunityAction,
   upsertStepRuleAction
 } from "@/app/admin/actions";
@@ -13,8 +14,15 @@ import {
   earnStepTypes,
   stepTypeLabels
 } from "@/shared/steps";
+import { SEASON_RESET_CONFIRMATION } from "@/shared/season-copy";
+import { faTehranDateFormatter } from "@/lib/tehran-time";
 
-export default async function AdminSettingsPage() {
+export default async function AdminSettingsPage({
+  searchParams
+}: {
+  searchParams: Promise<{ season?: string; sent?: string }>;
+}) {
+  const { season, sent } = await searchParams;
   const admin = await requireSuperAdminPage();
   const [community, stepRules] = await Promise.all([
     prisma.community.findUnique({ where: { id: admin.communityId } }),
@@ -114,8 +122,66 @@ export default async function AdminSettingsPage() {
           ))}
         </div>
       </AdminCard>
+
+      <AdminCard className="border-red-400/30">
+        <h2 className="font-black text-red-100">بستن فصل</h2>
+        <p className="mt-2 text-sm leading-7 text-slate-300">
+          ده نفر برتر، برنامه‌های برگزارشده، حضورهای تأییدشده و همراه‌های
+          تازه‌وارد در گروه و کانال اعلام می‌شود و یک فصل تازه ذخیره می‌شود.
+          امتیاز جاری از همان لحظه صفر است. امتیازها، آمار و نشان‌های فصل قبل
+          پاک نمی‌شوند.
+        </p>
+        <p className="mt-2 text-xs leading-6 text-slate-400">
+          {community.seasonStartedAt
+            ? `این فصل از ${faTehranDateFormatter.format(community.seasonStartedAt)} شروع شده.`
+            : "این فصل از شروع جامعه حساب می‌شود."}
+        </p>
+        {seasonNotice(season, sent) ? (
+          <p
+            role="status"
+            className="mt-3 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm font-bold text-slate-200"
+          >
+            {seasonNotice(season, sent)}
+          </p>
+        ) : null}
+        <form action={resetSeasonAction} className="mt-4 grid gap-3">
+          <label className="grid gap-2 text-sm font-bold text-slate-200">
+            برای تأیید بنویس: {SEASON_RESET_CONFIRMATION}
+            <input
+              name="confirmation"
+              autoComplete="off"
+              className="h-11 rounded-xl border border-white/10 bg-[#1C1008] px-3 text-white outline-none focus:border-red-300"
+            />
+          </label>
+          <PendingSubmitButton
+            className="w-full border border-red-400/40 bg-red-500/15 text-sm font-bold text-red-100"
+            pendingLabel="در حال بستن فصل…"
+          >
+            بستن فصل و صفر کردن امتیازها
+          </PendingSubmitButton>
+        </form>
+      </AdminCard>
     </>
   );
+}
+
+function seasonNotice(season?: string, sent?: string) {
+  if (season === "done") {
+    return `فصل بسته شد و به ${Number(sent) || 0} گروه یا کانال اعلام شد.`;
+  }
+  if (season === "phrase") {
+    return "برای بستن فصل، عبارت «ریست فصل» را دقیق بنویس.";
+  }
+  if (season === "no-targets") {
+    return "گروه یا کانال فعالی برای اعلام پیدا نشد. امتیازها سر جایشان ماند.";
+  }
+  if (season === "announce-failed") {
+    return "اعلام به تلگرام نرسید. امتیازها سر جایشان ماند.";
+  }
+  if (season === "missing") {
+    return "جامعه پیدا نشد.";
+  }
+  return null;
 }
 
 function Field({
