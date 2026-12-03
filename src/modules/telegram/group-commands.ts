@@ -458,10 +458,6 @@ export async function handleReplyAddCommand(input: {
   }
 
   const member = await ensureMember(input.replyTo);
-  if (!member.ok) {
-    await reply(member.error);
-    return true;
-  }
 
   if (events.length > 2) {
     const name = escapeHtml(getDisplayName(member.user));
@@ -533,10 +529,6 @@ export async function handleAddChoice(input: {
   }
 
   const member = await ensureMember({ id: Number(telegramUserId) });
-  if (!member.ok) {
-    await answerTelegramCallback(input.callbackId, member.error);
-    return true;
-  }
 
   const text = await finishAdd({
     adminId: admin.id,
