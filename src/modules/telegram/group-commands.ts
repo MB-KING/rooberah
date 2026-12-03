@@ -20,6 +20,7 @@ import { RegistrationService } from "@/modules/registrations/registration.servic
 import { AppError, errorMessagesFa } from "@/shared/errors";
 import { manualAddInviteCopy, quoteTitle } from "@/shared/notify-copy";
 import { getDisplayName } from "@/shared/privacy";
+import { chosenTopicTitle } from "@/modules/telegram/forum-topic";
 
 type Chat = {
   id: number;
@@ -75,10 +76,45 @@ export async function deactivateTelegramResourceByChatId(chatId: number) {
   }
 }
 
+export async function rememberForumTopic(input: {
+  chatId: number;
+  threadId: number;
+  title: string;
+}) {
+  const title = chosenTopicTitle({
+    learned: input.title,
+    threadId: input.threadId
+  });
+  if (title === `تاپیک ${input.threadId}`) return;
+  const resource = await prisma.telegramResource.findFirst({
+    where: {
+      telegramChatId: BigInt(input.chatId),
+      type: TelegramResourceType.GROUP
+    },
+    select: { id: true }
+  });
+  if (!resource) return;
+  await prisma.telegramForumTopic.upsert({
+    where: {
+      resourceId_threadId: {
+        resourceId: resource.id,
+        threadId: input.threadId
+      }
+    },
+    create: {
+      resourceId: resource.id,
+      threadId: input.threadId,
+      title
+    },
+    update: { title }
+  });
+}
+
 export async function handleGroupAdminCommand(input: {
   text: string;
   chat: Chat;
   threadId?: number;
+  topicName?: string;
   from?: FromUser;
 }) {
   const text = input.text.trim();
@@ -128,9 +164,7 @@ export async function handleGroupAdminCommand(input: {
   }
 
   if (command === "/addgroup") {
-    const topicTitle =
-      text.split(/\s+/).slice(1).join(" ").trim() ||
-      (input.threadId ? `تاپیک ${input.threadId}` : "");
+    const explicitTopicTitle = text.split(/\s+/).slice(1).join(" ").trim();
     const existing = await prisma.telegramResource.findFirst({
       where: {
         communityId: admin.communityId,
@@ -164,7 +198,23 @@ export async function handleGroupAdminCommand(input: {
           }
         });
 
-    if (input.threadId && topicTitle) {
+    let topicTitle = "";
+    if (input.threadId) {
+      const current = await prisma.telegramForumTopic.findUnique({
+        where: {
+          resourceId_threadId: {
+            resourceId: resource.id,
+            threadId: input.threadId
+          }
+        },
+        select: { title: true }
+      });
+      topicTitle = chosenTopicTitle({
+        explicit: explicitTopicTitle,
+        learned: input.topicName,
+        threadId: input.threadId,
+        current: current?.title
+      });
       await prisma.telegramForumTopic.upsert({
         where: {
           resourceId_threadId: {

@@ -1,5 +1,6 @@
 import { TelegramResourceType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { forumTopicOptionLabel } from "@/modules/telegram/forum-topic";
 
 export async function AnnounceTopicField({
   communityId,
@@ -33,7 +34,11 @@ export async function AnnounceTopicField({
         <option value="">تاپیک پیش‌فرض گروه</option>
         {topics.map((topic) => (
           <option key={topic.id} value={topic.threadId}>
-            {topic.resource.name} — {topic.title}
+            {forumTopicOptionLabel({
+              groupName: topic.resource.name,
+              title: topic.title,
+              threadId: topic.threadId
+            })}
           </option>
         ))}
       </select>
