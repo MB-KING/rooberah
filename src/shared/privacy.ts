@@ -28,13 +28,30 @@ type PrivacyUser = {
   workCategory?: { id: string; name: string } | null;
 };
 
+function tidyName(value: string) {
+  return value.replace(/\s+/g, " ").trim();
+}
+
+function personName(firstName?: string | null, lastName?: string | null) {
+  const first = tidyName(firstName ?? "");
+  const last = tidyName(lastName ?? "");
+  if (!first) return last;
+  if (!last || first === last) return first;
+  if (first.endsWith(` ${last}`)) return first;
+  if (last.startsWith(`${first} `)) return last;
+  return `${first} ${last}`;
+}
+
 export function getDisplayName(user: {
   firstName?: string | null;
   lastName?: string | null;
   username?: string | null;
 }) {
-  const name = [user.firstName, user.lastName].filter(Boolean).join(" ").trim();
-  return name || user.username || `عضو ${APP_NAME}`;
+  return (
+    personName(user.firstName, user.lastName) ||
+    user.username?.trim() ||
+    `عضو ${APP_NAME}`
+  );
 }
 
 export function getPublicMemberView(

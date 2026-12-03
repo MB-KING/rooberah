@@ -21,6 +21,7 @@ import {
   TELEGRAM_MESSAGE_LIMIT
 } from "@/shared/notify-copy";
 import {
+  formatBirthdayGroupHtml,
   formatEventAnnounceHtml,
   formatGroupSignupHtml,
   formatHelpMessageHtml,
@@ -39,6 +40,18 @@ describe("notify copy", () => {
     expect(absent).toContain("بیشتر همراه رو به راه باشی");
     expect(attended).not.toContain("شما");
     expect(absent).not.toContain("شما");
+  });
+
+  it("tags the birthday person and keeps a mixed-script name in place", () => {
+    const html = formatBirthdayGroupHtml({
+      name: "Ali Reza",
+      telegramId: 4242n,
+      presentCount: 2
+    });
+    expect(html).toContain('<a href="tg://user?id=4242">Ali Reza</a>');
+    expect(html).toContain("\u200F\u2068");
+    expect(html).toContain("۲ بار همراه رو به راه بودی");
+    expect(html).not.toContain("شما");
   });
 
   it("asks a newly added person to finish their account", () => {
