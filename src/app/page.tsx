@@ -57,7 +57,7 @@ export default async function Home({
     where: currentUser
       ? { id: currentUser.communityId }
       : { slug: defaultCommunitySlug, isActive: true },
-    select: { name: true, tagline: true }
+    select: { name: true, tagline: true, seasonStartedAt: true }
   });
 
   const canOpenAdmin = currentUser
@@ -95,7 +95,13 @@ export default async function Home({
               orderBy: { earnedAt: "desc" },
               take: 5
             },
-            xpTransactions: { orderBy: { createdAt: "desc" }, take: 5 },
+            xpTransactions: {
+              ...(community?.seasonStartedAt
+                ? { where: { createdAt: { gte: community.seasonStartedAt } } }
+                : {}),
+              orderBy: { createdAt: "desc" },
+              take: 5
+            },
             _count: {
               select: {
                 attendance: { where: { status: "PRESENT" } },

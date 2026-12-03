@@ -199,14 +199,35 @@ export class XPService {
   }
 
   private async recalculate(tx: Tx, userId: string) {
-    const totalXP = await tx.xPTransaction.aggregate({
-      where: { userId },
-      _sum: { amount: true }
+    const user = await tx.user.findUnique({
+      where: { id: userId },
+      select: { communityId: true }
     });
-    const xp = Math.max(totalXP._sum.amount ?? 0, 0);
+    const seasonStartedAt = user
+      ? (
+          await tx.community.findUnique({
+            where: { id: user.communityId },
+            select: { seasonStartedAt: true }
+          })
+        )?.seasonStartedAt
+      : null;
+    const [seasonXP, lifetimeXP] = await Promise.all([
+      tx.xPTransaction.aggregate({
+        where: {
+          userId,
+          ...(seasonStartedAt ? { createdAt: { gte: seasonStartedAt } } : {})
+        },
+        _sum: { amount: true }
+      }),
+      tx.xPTransaction.aggregate({
+        where: { userId },
+        _sum: { amount: true }
+      })
+    ]);
+    const xp = Math.max(seasonXP._sum.amount ?? 0, 0);
     const level = await this.levelService.calculateLevel(userId, xp, tx);
     await tx.user.update({ where: { id: userId }, data: { xp, level } });
-    await this.syncXPBadges(tx, userId, xp);
+    await this.syncXPBadges(tx, userId, Math.max(lifetimeXP._sum.amount ?? 0, 0));
     return { xp, level };
   }
 

@@ -37,6 +37,8 @@ import { BadgeService } from "@/modules/gamification/badge.service";
 import { MediaService } from "@/modules/media/media.service";
 import { logActivity, notifyUser } from "@/modules/activity/activity.service";
 import { sendBotNews } from "@/modules/telegram/bot-news";
+import { resetSeason } from "@/modules/gamification/season.service";
+import { isSeasonResetConfirmation } from "@/shared/season-copy";
 import { formatFaNumber } from "@/lib/jalali";
 import { APP_NAME } from "@/shared/brand";
 import { meetingTimeFromStart } from "@/shared/event-timing";
@@ -1028,4 +1030,23 @@ export async function sendBroadcastAction(formData: FormData) {
       `/admin/broadcast?error=${encodeURIComponent(formErrorMessage(error))}` as never
     );
   }
+}
+
+export async function resetSeasonAction(formData: FormData) {
+  const admin = await requireSuperAdminPage();
+  if (!isSeasonResetConfirmation(String(formData.get("confirmation") ?? ""))) {
+    redirect("/admin/settings?season=phrase" as never);
+  }
+  const result = await resetSeason({
+    communityId: admin.communityId,
+    actorUserId: admin.id
+  });
+  revalidatePath("/");
+  revalidatePath("/members");
+  revalidatePath("/admin/settings");
+  revalidatePath("/me");
+  if (!result.ok) {
+    redirect(`/admin/settings?season=${result.reason}` as never);
+  }
+  redirect(`/admin/settings?season=done&sent=${result.sent}` as never);
 }
