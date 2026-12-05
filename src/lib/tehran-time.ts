@@ -118,7 +118,8 @@ export const faTehranDateShortFormatter = new Intl.DateTimeFormat("fa-IR", {
 export const faTehranTimeFormatter = new Intl.DateTimeFormat("fa-IR", {
   timeZone: TEHRAN_TIME_ZONE,
   hour: "2-digit",
-  minute: "2-digit"
+  minute: "2-digit",
+  hourCycle: "h23"
 });
 
 export const faTehranDayFormatter = new Intl.DateTimeFormat("fa-IR", {

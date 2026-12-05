@@ -211,6 +211,7 @@ model User {
   photosReviewed      EventPhoto[]               @relation("PhotoReviewedBy")
   groupMemberships    TelegramGroupMembership[]
   birthdayGreetings   BirthdayGreeting[]
+  botNewsMessages     EventBotNewsMessage[]
 
   @@index([communityId, username])
   @@index([communityId, joinedAt])
@@ -342,6 +343,7 @@ model Event {
   photos                 EventPhoto[]
   feedback               EventFeedback[]
   announcements          EventAnnouncement[]
+  botNewsMessages        EventBotNewsMessage[]
 
   @@unique([communityId, eventNumber])
   @@index([communityId, status, date])
@@ -596,6 +598,19 @@ model AuditLog {
 
   @@index([entityType, entityId])
   @@index([actorUserId, createdAt])
+}
+
+model EventBotNewsMessage {
+  id                String   @id @default(uuid())
+  eventId           String
+  userId            String
+  telegramMessageId String
+  createdAt         DateTime @default(now())
+  event             Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@index([eventId])
 }
 
 model Notification {
