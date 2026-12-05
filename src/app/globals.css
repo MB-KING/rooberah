@@ -23,6 +23,8 @@ body {
   min-height: 100vh;
   width: 100%;
   max-width: 430px;
+  overflow-x: clip;
+  overflow-wrap: break-word;
   background:
     radial-gradient(circle at 16% 8%, rgba(243, 156, 18, 0.28), transparent 20rem),
     radial-gradient(circle at 88% 0%, rgba(227, 28, 36, 0.22), transparent 22rem),
@@ -30,6 +32,40 @@ body {
     linear-gradient(180deg, #1c1008 0%, #2a160c 46%, #140c08 100%);
   direction: rtl;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+/*
+  A single-column grid defaults to an `auto` track: the column grows to the
+  widest child (maps, long tokens, images). In RTL that extra width sticks
+  out on the left, past the card. `minmax(0, 1fr)` keeps the column inside
+  the parent. Zero specificity so a real `grid-cols-*` utility still wins.
+*/
+:where(.grid:not([class*="grid-cols-"]):not([class*="grid-flow-col"])) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:where(.flex, .inline-flex, .grid) > * {
+  min-width: 0;
+}
+
+/* A select's minimum size is its longest option. Without this cap it paints
+   outside the field and, inside a grid, drags every sibling out with it. */
+:where(input, select, textarea, button) {
+  max-width: 100%;
+}
+
+/* Tailwind preflight caps images at 100%, which blows Leaflet tiles out of the card. */
+.leaflet-container {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  direction: ltr;
+}
+
+.leaflet-container img,
+.leaflet-container canvas {
+  max-width: none !important;
+  max-height: none !important;
 }
 
 a,

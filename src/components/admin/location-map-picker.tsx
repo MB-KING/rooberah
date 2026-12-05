@@ -120,7 +120,7 @@ export function LocationMapPicker({
   }, [mapId, readOnly]);
 
   return (
-    <div className="grid gap-2">
+    <div className="grid min-w-0 gap-2">
       {readOnly ? null : (
         <>
           <p className="text-sm font-bold text-slate-200">محل قرار روی نقشه</p>
@@ -133,7 +133,7 @@ export function LocationMapPicker({
       <div
         id={mapId}
         dir="ltr"
-        className="z-0 h-56 w-full overflow-hidden rounded-xl border border-white/10"
+        className="z-0 h-56 w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-white/10"
       />
       {readOnly ? null : (
         <>
