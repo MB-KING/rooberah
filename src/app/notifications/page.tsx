@@ -23,10 +23,12 @@ import { requireCurrentUserPage } from "@/modules/auth/session";
 export const dynamic = "force-dynamic";
 
 const dateFormatter = new Intl.DateTimeFormat("fa-IR", {
+  timeZone: "Asia/Tehran",
   month: "short",
   day: "numeric",
   hour: "2-digit",
-  minute: "2-digit"
+  minute: "2-digit",
+  hourCycle: "h23"
 });
 
 export default async function NotificationsPage() {

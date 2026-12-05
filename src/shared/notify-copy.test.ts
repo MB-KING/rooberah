@@ -166,6 +166,8 @@ describe("telegram html formatters", () => {
     expect(html).toContain(event.title);
     expect(html).toContain(MEETING_TIME_LABEL);
     expect(html).toContain("ساعت شروع مسیر");
+    expect(html).toContain("۲۰:۰۰");
+    expect(html).toContain("۱۹:۴۵");
     expect(html).toContain("<b>");
     expect(html).toContain("rooberah.net");
     expect(html).toContain("VPN");

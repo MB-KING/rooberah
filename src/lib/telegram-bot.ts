@@ -454,55 +454,62 @@ export async function editTelegramAnnouncement(input: {
   text: string;
   eventPath?: string;
   buttonText?: string;
+  keepKeyboard?: boolean;
 }): Promise<TelegramSendResult> {
   const chatId = input.chatId.toString();
-  const keyboard = buildAppKeyboard({
-    chatId,
-    eventPath: input.eventPath,
-    buttonText: input.buttonText
-  });
+  const keyboard = input.keepKeyboard
+    ? undefined
+    : buildAppKeyboard({
+        chatId,
+        eventPath: input.eventPath,
+        buttonText: input.buttonText
+      });
   const shared = {
     chat_id: chatId,
     message_id: input.messageId,
-    reply_markup: keyboard
+    ...(keyboard ? { reply_markup: keyboard } : {})
   };
   const text = input.text.slice(0, 4096);
+  const caption = text.slice(0, 1024);
 
-  if (input.text.length <= 1024) {
-    try {
-      await sendWithHtmlFallback({
-        method: "editMessageCaption",
-        htmlText: text,
-        textField: "caption",
-        body: shared
-      });
-      return { ok: true, messageId: input.messageId };
-    } catch (captionError) {
-      const captionReason =
-        captionError instanceof Error ? captionError.message : "unknown";
-      if (/message is not modified/i.test(captionReason)) {
-        return { ok: true, messageId: input.messageId };
-      }
-    }
-  }
+  const textEdit = await editAnnouncementField({
+    method: "editMessageText",
+    textField: "text",
+    htmlText: text,
+    body: { ...shared, disable_web_page_preview: true }
+  });
+  if (textEdit.ok) return { ok: true, messageId: input.messageId };
 
+  const captionEdit = await editAnnouncementField({
+    method: "editMessageCaption",
+    textField: "caption",
+    htmlText: caption,
+    body: shared
+  });
+  if (captionEdit.ok) return { ok: true, messageId: input.messageId };
+
+  const reason = captionEdit.reason || textEdit.reason;
+  logger.warn("telegram_edit_announce_failed", { chatId, reason });
+  return { ok: false, reason };
+}
+
+async function editAnnouncementField(input: {
+  method: "editMessageText" | "editMessageCaption";
+  textField: "text" | "caption";
+  htmlText: string;
+  body: Record<string, unknown>;
+}): Promise<{ ok: true } | { ok: false; reason: string }> {
   try {
     await sendWithHtmlFallback({
-      method: "editMessageText",
-      htmlText: text,
-      textField: "text",
-      body: {
-        ...shared,
-        disable_web_page_preview: true
-      }
+      method: input.method,
+      htmlText: input.htmlText,
+      textField: input.textField,
+      body: input.body
     });
-    return { ok: true, messageId: input.messageId };
+    return { ok: true };
   } catch (error) {
     const reason = error instanceof Error ? error.message : "unknown";
-    if (/message is not modified/i.test(reason)) {
-      return { ok: true, messageId: input.messageId };
-    }
-    logger.warn("telegram_edit_announce_failed", { chatId, reason });
+    if (/message is not modified/i.test(reason)) return { ok: true };
     return { ok: false, reason };
   }
 }

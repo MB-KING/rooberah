@@ -178,18 +178,7 @@ async function editOrResendAnnounce(input: {
   });
   if (edited.ok) return edited;
 
-  if (input.caption && input.caption !== input.text) {
-    const captionEdit = await editTelegramAnnouncement({
-      chatId: input.chatId,
-      messageId: input.messageId,
-      text: input.caption,
-      eventPath: `/events/${input.eventId}`,
-      buttonText: notifyButtons.signup
-    });
-    if (captionEdit.ok) return captionEdit;
-  }
-
-  return sendTelegramMessage({
+  const sent = await sendTelegramMessage({
     chatId: input.chatId,
     text: input.text,
     parseMode: "HTML",
@@ -198,6 +187,13 @@ async function editOrResendAnnounce(input: {
     buttonText: notifyButtons.signup,
     threadId: input.threadId
   });
+  if (sent.ok) {
+    await deleteTelegramMessage({
+      chatId: input.chatId,
+      messageId: input.messageId
+    });
+  }
+  return sent;
 }
 
 async function deactivateAnnounceTarget(resourceId: string, reason: string) {

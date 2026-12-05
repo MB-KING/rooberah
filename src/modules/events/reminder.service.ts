@@ -30,7 +30,8 @@ const faDateFormatter = new Intl.DateTimeFormat("fa-IR", {
 const faTimeFormatter = new Intl.DateTimeFormat("fa-IR", {
   timeZone: "Asia/Tehran",
   hour: "2-digit",
-  minute: "2-digit"
+  minute: "2-digit",
+  hourCycle: "h23"
 });
 
 function tehranDateKey(date: Date) {
