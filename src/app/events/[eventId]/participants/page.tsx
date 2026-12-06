@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -7,8 +8,13 @@ import { UserPageShell } from "@/components/user/user-shell";
 import { prisma } from "@/lib/prisma";
 import { publicEventStatuses } from "@/modules/events/event.repository";
 import { getPublicMemberView } from "@/shared/privacy";
+import { privateRobots } from "@/shared/seo";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  robots: privateRobots
+};
 
 function shortName(name: string, max = 18) {
   const chars = Array.from(name.trim());

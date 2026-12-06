@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { ExternalLink, Megaphone, UsersRound } from "lucide-react";
 import { EmptyState } from "@/components/user/empty-state";
 import { UserCard, UserPageHeader } from "@/components/user/user-card";
@@ -6,8 +7,23 @@ import { defaultCommunitySlug } from "@/lib/config";
 import { APP_NAME } from "@/shared/brand";
 import { prisma } from "@/lib/prisma";
 import { getOptionalCurrentUser } from "@/modules/auth/session";
+import {
+  COMMUNITY_PAGE_DESCRIPTION,
+  COMMUNITY_PAGE_TITLE
+} from "@/shared/seo";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: COMMUNITY_PAGE_TITLE,
+  description: COMMUNITY_PAGE_DESCRIPTION,
+  alternates: { canonical: "/community" },
+  openGraph: {
+    url: "/community",
+    title: COMMUNITY_PAGE_TITLE,
+    description: COMMUNITY_PAGE_DESCRIPTION
+  }
+};
 
 export default async function CommunityResourcesPage() {
   const user = await getOptionalCurrentUser();

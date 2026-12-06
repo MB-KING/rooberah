@@ -34,7 +34,8 @@ import { EventPhotoService } from "@/modules/events/event-photo.service";
 import { publicEventStatuses } from "@/modules/events/event.repository";
 import { FeedbackService } from "@/modules/feedback/feedback.service";
 import { mediaPublicPath } from "@/modules/media/media.service";
-import { APP_NAME } from "@/shared/brand";
+import { JsonLd } from "@/components/seo/json-ld";
+import { eventJsonLd, eventMetaDescription, privateRobots } from "@/shared/seo";
 import { shownProfilePhoto } from "@/shared/profile-photo";
 import { MEETING_TIME_LABEL, START_TIME_LABEL } from "@/shared/copy";
 import { errorMessagesFa, type ErrorCode } from "@/shared/errors";
@@ -50,25 +51,17 @@ import {
   eventReferralUrl,
   eventShareCardUrl,
   eventShareDetailsText,
-  eventShareText,
-  publicAppUrl,
   shareDetailsFromEvent
 } from "@/shared/share";
 
 export const dynamic = "force-dynamic";
 
-const UUID_RE = /^[0-9a-f-]{36}$/i;
-
 export async function generateMetadata({
-  params,
-  searchParams
+  params
 }: {
   params: Promise<{ eventId: string }>;
-  searchParams: Promise<{ ref?: string }>;
 }): Promise<Metadata> {
   const { eventId } = await params;
-  const { ref } = await searchParams;
-  const referrerId = ref && UUID_RE.test(ref) ? ref : null;
   const event = await prisma.event.findFirst({
     where: {
       id: eventId,
@@ -79,35 +72,29 @@ export async function generateMetadata({
   });
 
   if (!event) {
-    return { title: APP_NAME };
+    return { title: "برنامه پیدا نشد", robots: privateRobots };
   }
 
-  const pageUrl = eventReferralUrl(event.id, referrerId);
-  const imageUrl = eventShareCardUrl(event.id, {
-    format: "landscape",
-    userId: referrerId
-  });
-  const description =
-    event.description?.trim().slice(0, 160) || eventShareText(event.title);
+  const canonical = `/events/${event.id}`;
+  const imageUrl = eventShareCardUrl(event.id, { format: "landscape" });
+  const description = eventMetaDescription(event.title, event.description);
 
   return {
     title: event.title,
     description,
-    metadataBase: new URL(publicAppUrl()),
+    alternates: { canonical },
     openGraph: {
       title: event.title,
-      description: eventShareText(event.title),
-      url: pageUrl,
+      description,
+      url: canonical,
       locale: "fa_IR",
       type: "website",
-      images: [
-        { url: imageUrl, width: 1200, height: 630, alt: event.title }
-      ]
+      images: [{ url: imageUrl, width: 1200, height: 630, alt: event.title }]
     },
     twitter: {
       card: "summary_large_image",
       title: event.title,
-      description: eventShareText(event.title),
+      description,
       images: [imageUrl]
     }
   };
@@ -237,6 +224,20 @@ export default async function EventDetailsPage({
           : "pb-[calc(10.5rem+env(safe-area-inset-bottom))]"
       }
     >
+      <JsonLd
+        data={eventJsonLd({
+          id: event.id,
+          title: event.title,
+          description: event.description,
+          startTime: event.startTime,
+          endTime: event.endTime,
+          locationName: event.locationName,
+          locationAddress: event.locationAddress,
+          latitude: event.latitude == null ? null : Number(event.latitude),
+          longitude: event.longitude == null ? null : Number(event.longitude),
+          imageUrl: eventShareCardUrl(event.id, { format: "landscape" })
+        })}
+      />
       <ReferralCapture />
       <UserPageHeader
         title={event.title}

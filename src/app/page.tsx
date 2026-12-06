@@ -8,6 +8,7 @@ import {
   Trophy,
   UsersRound
 } from "lucide-react";
+import type { Metadata } from "next";
 import type { Route } from "next";
 import Link from "next/link";
 import { BrandMark } from "@/components/brand/brand-mark";
@@ -34,11 +35,24 @@ import { hasAnyRole } from "@/modules/auth/authorization";
 import { BadgeService } from "@/modules/gamification/badge.service";
 import { getOptionalCurrentUser } from "@/modules/auth/session";
 import { formatAppVersion } from "@/shared/app-version";
-import { APP_NAME, APP_SLOGAN } from "@/shared/brand";
+import { JsonLd } from "@/components/seo/json-ld";
+import { APP_NAME, APP_SLOGAN, APP_TITLE } from "@/shared/brand";
+import { organizationJsonLd, SITE_DESCRIPTION } from "@/shared/seo";
 import { shownProfilePhoto } from "@/shared/profile-photo";
 import { MembershipGateAlert } from "@/components/user/membership-gate-alert";
 import { ProfileSavedNotice } from "@/components/user/profile-saved-notice";
 import { getMissingRequiredMemberships } from "@/modules/telegram/membership-gate";
+
+export const metadata: Metadata = {
+  title: { absolute: APP_TITLE },
+  description: SITE_DESCRIPTION,
+  alternates: { canonical: "/" },
+  openGraph: {
+    url: "/",
+    title: APP_TITLE,
+    description: SITE_DESCRIPTION
+  }
+};
 
 export const dynamic = "force-dynamic";
 
@@ -170,6 +184,7 @@ export default async function Home({
 
   return (
     <UserPageShell>
+      <JsonLd data={organizationJsonLd()} />
       <header className="mb-5 overflow-hidden rounded-xl border border-white/10 bg-pine">
         <div className="p-4">
           <div className="flex items-start justify-between gap-3">
