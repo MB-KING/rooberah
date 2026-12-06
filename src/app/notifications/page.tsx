@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import {
   Bell,
   CalendarDays,
@@ -19,6 +20,11 @@ import {
 } from "@/components/user/user-shell";
 import { prisma } from "@/lib/prisma";
 import { requireCurrentUserPage } from "@/modules/auth/session";
+import { privateRobots } from "@/shared/seo";
+
+export const metadata: Metadata = {
+  robots: privateRobots
+};
 
 export const dynamic = "force-dynamic";
 

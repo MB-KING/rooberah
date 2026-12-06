@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Send } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -11,6 +12,11 @@ import {
 import { safeInternalPath } from "@/lib/safe-internal-path";
 import { botUsername } from "@/lib/telegram-format";
 import { getOptionalCurrentUser } from "@/modules/auth/session";
+import { privateRobots } from "@/shared/seo";
+
+export const metadata: Metadata = {
+  robots: privateRobots
+};
 
 export default async function OpenInTelegramPage({
   searchParams

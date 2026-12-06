@@ -1,4 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { privateRobots } from "@/shared/seo";
+
+export const metadata: Metadata = {
+  title: "صفحه پیدا نشد",
+  robots: privateRobots
+};
 
 export default function NotFound() {
   return (

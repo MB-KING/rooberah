@@ -1,4 +1,5 @@
 import { EventStatus } from "@prisma/client";
+import type { Metadata } from "next";
 import { CalendarDays, Info } from "lucide-react";
 import { EmptyState } from "@/components/user/empty-state";
 import { EventCard } from "@/components/user/event-card";
@@ -7,8 +8,25 @@ import { UserPageShell } from "@/components/user/user-shell";
 import { prisma } from "@/lib/prisma";
 import { getOptionalCurrentUser } from "@/modules/auth/session";
 import { publicEventStatuses } from "@/modules/events/event.repository";
+import { JsonLd } from "@/components/seo/json-ld";
+import {
+  EVENTS_PAGE_DESCRIPTION,
+  EVENTS_PAGE_TITLE,
+  eventsItemListJsonLd
+} from "@/shared/seo";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: EVENTS_PAGE_TITLE,
+  description: EVENTS_PAGE_DESCRIPTION,
+  alternates: { canonical: "/events" },
+  openGraph: {
+    url: "/events",
+    title: EVENTS_PAGE_TITLE,
+    description: EVENTS_PAGE_DESCRIPTION
+  }
+};
 
 export default async function EventsPage() {
   const currentUser = await getOptionalCurrentUser();
@@ -42,8 +60,16 @@ export default async function EventsPage() {
 
   return (
     <UserPageShell>
+      <JsonLd
+        data={eventsItemListJsonLd(
+          [...upcoming, ...completed].map((event) => ({
+            id: event.id,
+            title: event.title
+          }))
+        )}
+      />
       <UserPageHeader
-        title="برنامه‌ها"
+        title={EVENTS_PAGE_TITLE}
         subtitle="برنامه‌های پیش رو را رزرو کن و آرشیو برگزارشده‌ها را ببین."
         backFallbackHref="/"
       />
